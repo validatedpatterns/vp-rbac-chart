@@ -1,0 +1,76 @@
+suite: Roles
+templates:
+  - templates/roles.yaml
+release:
+  name: release-test
+tests:
+  - it: should render nothing with empty roles
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should create a Role with default rules when rules are omitted
+    set:
+      roles:
+        my-role:
+          namespace: my-ns
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Role
+      - equal:
+          path: metadata.name
+          value: my-role
+      - equal:
+          path: metadata.namespace
+          value: my-ns
+      - contains:
+          path: rules
+          content:
+            apiGroups: ["*"]
+            resources: ["*"]
+            verbs: ["get", "list", "watch"]
+
+  - it: should use custom rules
+    set:
+      roles:
+        my-role:
+          namespace: my-ns
+          rules:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get", "list", "delete"]
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups:
+              - ""
+            resources:
+              - pods
+            verbs:
+              - get
+              - list
+              - delete
+
+  - it: should not render disabled roles
+    set:
+      roles:
+        my-role:
+          disabled: true
+          namespace: my-ns
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render multiple roles
+    set:
+      roles:
+        role-a:
+          namespace: ns-a
+        role-b:
+          namespace: ns-b
+    asserts:
+      - hasDocuments:
+          count: 2

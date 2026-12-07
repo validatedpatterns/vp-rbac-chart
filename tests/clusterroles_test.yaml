@@ -1,0 +1,117 @@
+suite: ClusterRoles
+templates:
+  - templates/clusterroles.yaml
+release:
+  name: release-test
+tests:
+  - it: should render nothing with empty clusterRoles
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should create a ClusterRole with default rules when rules are omitted
+    set:
+      clusterRoles:
+        my-crole: {}
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: metadata.name
+          value: my-crole
+      - contains:
+          path: rules
+          content:
+            apiGroups: ["*"]
+            resources: ["*"]
+            verbs: ["get", "list", "watch"]
+
+  - it: should use custom rules
+    set:
+      clusterRoles:
+        my-crole:
+          rules:
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              verbs: ["get", "list", "create"]
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups:
+              - apps
+            resources:
+              - deployments
+            verbs:
+              - get
+              - list
+              - create
+
+  - it: should default missing apiGroups and resources in rules
+    set:
+      clusterRoles:
+        my-crole:
+          rules:
+            - verbs: ["delete"]
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups: ["*"]
+            resources: ["*"]
+            verbs:
+              - delete
+
+  - it: should default missing verbs to get/list/watch
+    set:
+      clusterRoles:
+        my-crole:
+          rules:
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups:
+              - apps
+            resources:
+              - deployments
+            verbs: ["get", "list", "watch"]
+
+  - it: should not render disabled clusterRoles
+    set:
+      clusterRoles:
+        my-crole:
+          disabled: true
+          rules:
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              verbs: ["get"]
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should support resourceNames in rules
+    set:
+      clusterRoles:
+        my-crole:
+          rules:
+            - apiGroups: [""]
+              resources: ["secrets"]
+              resourceNames: ["my-secret"]
+              verbs: ["get"]
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups:
+              - ""
+            resources:
+              - secrets
+            resourceNames:
+              - my-secret
+            verbs:
+              - get
